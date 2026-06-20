@@ -1,0 +1,149 @@
+<div class="flex flex-col flex-auto min-w-0 p-6 sm:p-8">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
+    <div>
+      <div class="text-4xl font-extrabold tracking-tight leading-none">Invoices</div>
+      <div class="mt-2 font-medium">Manage all invoices and their details</div>
+    </div>
+    <div class="mt-4 sm:mt-0">
+      <button
+        class="ml-3"
+        mat-flat-button
+        [color]="'primary'"
+        (click)="loadInvoices()">
+        <mat-icon [svgIcon]="'heroicons_outline:arrow-path'"></mat-icon>
+        <span class="ml-2">Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="flex-auto border rounded-2xl overflow-hidden shadow-sm">
+    <div class="flex flex-col">
+      <!-- Loading indicator and No invoices message remain unchanged -->
+      
+      <!-- Invoices table -->
+      <div *ngIf="!isLoading && invoices.length > 0" class="overflow-x-auto">
+        <table mat-table [dataSource]="invoices" class="w-full">
+          
+          <!-- Invoice Number Column -->
+          <ng-container matColumnDef="numero">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Invoice #</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4 font-medium text-indigo-700">
+              {{ invoice.numeroFacture || invoice.numero || 'N/A' }}
+            </td>
+          </ng-container>
+
+          <!-- Date Column -->
+          <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Date</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4">{{ formatDate(invoice.dateCreation) }}</td>
+          </ng-container>
+
+          <!-- Client Column with Profile Photo -->
+          <ng-container matColumnDef="client">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Client</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-10 w-10 mr-3 rounded-full overflow-hidden border-2 border-white shadow">
+                  <img *ngIf="invoice.userId?.photoProfil" [src]="invoice.userId.photoProfil" alt="Client photo" class="h-full w-full object-cover">
+                  <div *ngIf="!invoice.userId?.photoProfil" class="h-full w-full bg-indigo-100 flex items-center justify-center text-indigo-500">
+                    <mat-icon [svgIcon]="'heroicons_outline:user-circle'"></mat-icon>
+                  </div>
+                </div>
+                <div>
+                  <div class="font-medium">{{ invoice.userId.nom }} {{ invoice.userId.prenom }}</div>
+                  <div class="text-sm text-gray-500">{{ invoice.userId.email }}</div>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Provider Column with Profile Photo -->
+          <ng-container matColumnDef="prestataire">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Provider</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-10 w-10 mr-3 rounded-full overflow-hidden border-2 border-white shadow">
+                  <img *ngIf="invoice.prestataireId?.photoProfil" [src]="invoice.prestataireId.photoProfil" alt="Provider photo" class="h-full w-full object-cover">
+                  <div *ngIf="!invoice.prestataireId?.photoProfil" class="h-full w-full bg-indigo-100 flex items-center justify-center text-indigo-500">
+                    <mat-icon [svgIcon]="'heroicons_outline:user-circle'"></mat-icon>
+                  </div>
+                </div>
+                <div>
+                  <div class="font-medium">{{ invoice.prestataireId.nom }} {{ invoice.prestataireId.prenom }}</div>
+                  <div class="text-sm text-gray-500">{{ invoice.prestataireId.email }}</div>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Service Column -->
+          <ng-container matColumnDef="service">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Service</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4">
+              <div class="font-medium">{{ invoice.serviceId.name }}</div>
+            </td>
+          </ng-container>
+
+          <!-- Reservation Column with Enhanced Status -->
+          <ng-container matColumnDef="reservation">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Reservation</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4">
+              <span class="px-3 py-1 rounded-full text-xs font-medium shadow-sm" [ngClass]="getStatusClass(invoice.reservationId.status)">
+                {{ invoice.reservationId.status }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Amount Column -->
+          <ng-container matColumnDef="montant">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Amount</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4 font-medium">{{ invoice.montantTotal | currency }}</td>
+          </ng-container>
+
+          <!-- Status Column with Enhanced Status -->
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4 font-medium text-gray-700">Status</th>
+            <td mat-cell *matCellDef="let invoice" class="py-4">
+              <span class="px-3 py-1 rounded-full text-xs font-medium shadow-sm" [ngClass]="getStatusClass(invoice.status)">
+                {{ invoice.status }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Actions Column with Improved Menu -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="bg-gray-50 py-4"></th>
+            <td mat-cell *matCellDef="let invoice" class="py-4 text-right">
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="invoiceMenu"
+                class="text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                <mat-icon [svgIcon]="'heroicons_outline:ellipsis-vertical'"></mat-icon>
+              </button>
+              <mat-menu #invoiceMenu="matMenu" class="min-w-60">
+                <button mat-menu-item (click)="viewInvoiceDetails(invoice)" class="flex items-center">
+                  <mat-icon [svgIcon]="'heroicons_outline:eye'" class="mr-2 text-indigo-500"></mat-icon>
+                  <span>View Details</span>
+                </button>
+                <button mat-menu-item class="flex items-center">
+                  <mat-icon [svgIcon]="'heroicons_outline:printer'" class="mr-2 text-indigo-500"></mat-icon>
+                  <span>Print Invoice</span>
+                </button>
+                <button mat-menu-item class="flex items-center">
+                  <mat-icon [svgIcon]="'heroicons_outline:envelope'" class="mr-2 text-indigo-500"></mat-icon>
+                  <span>Send by Email</span>
+                </button>
+              </mat-menu>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns" class="border-b"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="border-b hover:bg-gray-50 transition-colors duration-150"></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

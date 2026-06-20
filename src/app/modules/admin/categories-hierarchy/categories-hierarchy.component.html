@@ -1,0 +1,187 @@
+<div class="flex flex-col flex-auto min-w-0">
+
+  <!-- Main -->
+  <div class="flex-auto p-6 sm:p-10">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between mb-8">
+      <div class="flex flex-col">
+        <div class="text-3xl font-bold tracking-tight leading-none">Categories Hierarchy</div>
+        <div class="mt-1 text-lg text-secondary">Manage all categories, subcategories, and services</div>
+      </div>
+      <div class="mt-4 sm:mt-0">
+        <button class="ml-2" mat-flat-button [color]="'primary'" (click)="loadCategoriesHierarchy()">
+          <mat-icon [svgIcon]="'heroicons_outline:arrow-path'"></mat-icon>
+          <span class="ml-2">Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading spinner -->
+    <div *ngIf="loading" class="flex items-center justify-center h-400 min-h-400 max-h-400">
+      <mat-spinner [diameter]="40"></mat-spinner>
+    </div>
+
+    <!-- Error message -->
+    <div *ngIf="error" class="flex items-center justify-center h-400 min-h-400 max-h-400 border-2 border-dashed border-red-300 rounded-2xl">
+      <div class="text-2xl font-semibold text-red-500">{{ error }}</div>
+    </div>
+
+    <!-- Categories hierarchy -->
+    <div *ngIf="!loading && !error && categories.length > 0" class="flex flex-col space-y-6">
+      
+      <!-- Categories -->
+      <mat-accordion class="categories-accordion">
+        <mat-expansion-panel *ngFor="let category of categories">
+          <mat-expansion-panel-header>
+            <mat-panel-title class="flex items-center justify-between w-full">
+              <div class="flex items-center">
+                <span class="text-xl font-semibold">{{ category.name }}</span>
+                <span class="ml-4 px-3 py-1 rounded-full text-sm" [ngClass]="getStatusClass(category.status)">
+                  {{ category.status }}
+                </span>
+              </div>
+              
+              <!-- Category approval buttons -->
+              <div class="flex items-center" *ngIf="category.status !== 'approved' && category.status !== 'rejected'">
+                <button mat-icon-button color="primary" matTooltip="Approve Category" (click)="approveCategory(category._id, 'approved'); $event.stopPropagation();">
+                  <mat-icon [svgIcon]="'heroicons_outline:check'" class="text-green-500"></mat-icon>
+                </button>
+                <button mat-icon-button color="warn" matTooltip="Reject Category" (click)="approveCategory(category._id, 'rejected'); $event.stopPropagation();">
+                  <mat-icon [svgIcon]="'heroicons_outline:x-mark'" class="text-red-500"></mat-icon>
+                </button>
+              </div>
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+
+          <!-- Category description -->
+          <div class="mb-4 text-secondary">
+            {{ category.description }}
+          </div>
+
+          <!-- Subcategories -->
+          <div class="subcategories-container">
+            <mat-accordion>
+              <mat-expansion-panel *ngFor="let subcategory of category.subcategories" class="ml-4 mb-4">
+                <mat-expansion-panel-header>
+                  <mat-panel-title class="flex items-center justify-between w-full">
+                    <div class="flex items-center">
+                      <span class="text-lg font-medium">{{ subcategory.name }}</span>
+                      <span class="ml-4 px-3 py-1 rounded-full text-sm" [ngClass]="getStatusClass(subcategory.status)">
+                        {{ subcategory.status }}
+                      </span>
+                    </div>
+                    
+                    <!-- Subcategory approval buttons -->
+                    <div class="flex items-center" *ngIf="subcategory.status !== 'approved' && subcategory.status !== 'rejected'">
+                      <button mat-icon-button color="primary" matTooltip="Approve Subcategory" (click)="approveSubCategory(subcategory._id, 'approved'); $event.stopPropagation();">
+                        <mat-icon [svgIcon]="'heroicons_outline:check'" class="text-green-500"></mat-icon>
+                      </button>
+                      <button mat-icon-button color="warn" matTooltip="Reject Subcategory" (click)="approveSubCategory(subcategory._id, 'rejected'); $event.stopPropagation();">
+                        <mat-icon [svgIcon]="'heroicons_outline:x-mark'" class="text-red-500"></mat-icon>
+                      </button>
+                    </div>
+                  </mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <!-- Subcategory description -->
+                <div class="mb-4 text-secondary">
+                  {{ subcategory.description }}
+                </div>
+
+                <!-- Services by Provider -->
+                <div *ngIf="subcategory.servicesByProvider && subcategory.servicesByProvider.length > 0" class="providers-container">
+                  <div *ngFor="let providerData of subcategory.servicesByProvider" class="provider-card mb-4 ml-4">
+                    <mat-card>
+                      <mat-card-header>
+                        <div *ngIf="providerData.provider.photoProfil" mat-card-avatar class="provider-avatar">
+                          <img [src]="cleanImageUrl(providerData.provider.photoProfil)" alt="Provider photo" 
+                               onerror="this.src='assets/images/avatars/default-avatar.jpg'">
+                        </div>
+                        <mat-card-title>{{ providerData.provider.nom }} {{ providerData.provider.prenom }}</mat-card-title>
+                        <mat-card-subtitle>
+                          <div class="flex items-center">
+                            <span class="px-2 py-1 rounded-full text-xs" [ngClass]="getStatusClass(providerData.provider.status)">
+                              {{ providerData.provider.status }}
+                            </span>
+                            <span class="ml-2">{{ providerData.provider.email }}</span>
+                          </div>
+                        </mat-card-subtitle>
+                      </mat-card-header>
+                      
+                      <mat-card-content>
+                        <div class="mt-4">
+                          <div class="flex items-center mb-2">
+                            <mat-icon [svgIcon]="'heroicons_outline:phone'"></mat-icon>
+                            <span class="ml-2">{{ providerData.provider.telephone }}</span>
+                          </div>
+                          <div class="flex items-center mb-2">
+                            <mat-icon [svgIcon]="'heroicons_outline:map-pin'"></mat-icon>
+                            <span class="ml-2">{{ providerData.provider.adresse }}</span>
+                          </div>
+                        </div>
+
+                        <mat-divider class="my-4"></mat-divider>
+
+                        <!-- Services list -->
+                        <div class="services-list">
+                          <h3 class="text-lg font-medium mb-2">Services ({{ providerData.services.length }})</h3>
+                          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <mat-card *ngFor="let service of providerData.services" class="service-item">
+                              <!-- Service Images Carousel (if available) -->
+                              <div *ngIf="service.images && service.images.length > 0" class="service-images">
+                                <img [src]="cleanImageUrl(service.images[0])" alt="Service image" 
+                                     class="service-image" onerror="this.src='assets/images/placeholder.jpg'">
+                              </div>
+                              
+                              <mat-card-header>
+                                <mat-card-title>{{ service.nom }}</mat-card-title>
+                              </mat-card-header>
+                              
+                              <mat-card-content>
+                                <p>{{ service.description }}</p>
+                                
+                                <!-- Price (Large and Prominent) -->
+                                <div class="price-container mt-3 mb-3">
+                                  <span class="price-value">{{ service.prix | currency:'EUR':'symbol':'1.2-2' }}</span>
+                                </div>
+                                
+                                <div class="flex justify-between mt-3">
+                                  <div class="flex items-center">
+                                    <mat-icon [svgIcon]="'heroicons_outline:clock'"></mat-icon>
+                                    <span class="ml-1">{{ service.duree ? service.duree : 60 }} min</span>
+                                  </div>
+                                  <div class="flex items-center">
+                                    <mat-icon [svgIcon]="'heroicons_outline:calendar'"></mat-icon>
+                                    <span class="ml-1">{{ service.createdAt | date:'mediumDate' }}</span>
+                                  </div>
+                                </div>
+                              </mat-card-content>
+                            </mat-card>
+                          </div>
+                        </div>
+                      </mat-card-content>
+                    </mat-card>
+                  </div>
+                </div>
+
+                <div *ngIf="!subcategory.servicesByProvider || subcategory.servicesByProvider.length === 0" class="ml-4 mt-2 text-gray-500">
+                  No services available for this subcategory
+                </div>
+              </mat-expansion-panel>
+            </mat-accordion>
+          </div>
+
+          <div *ngIf="!category.subcategories || category.subcategories.length === 0" class="ml-4 mt-2 text-gray-500">
+            No subcategories available
+          </div>
+        </mat-expansion-panel>
+      </mat-accordion>
+
+      <div *ngIf="categories.length === 0" class="flex items-center justify-center h-400 min-h-400 max-h-400 border-2 border-dashed border-gray-300 rounded-2xl">
+        <div class="text-2xl font-semibold text-gray-400">No categories found</div>
+      </div>
+    </div>
+
+  </div>
+</div>
